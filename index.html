@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AntPath: ant colony pathfinder with sound</title>
+  <meta name="description" content="Hundreds of ants find the shortest path to food by leaving pheromone trails. Draw walls, move food and hear the colony learn." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐜</text></svg>" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">🐜</span>
+      <div>
+        <h1>AntPath</h1>
+        <p class="tag">No ant knows the map. Together they find the shortest path.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btnPlay" class="btn primary" title="Space">Start</button>
+      <button id="btnReset" class="btn" title="R">Reset</button>
+      <button id="btnMute" class="btn icon" title="Mute (M)" aria-label="Mute">🔊</button>
+      <input id="volume" type="range" min="0" max="100" value="70" aria-label="Volume" class="vol" />
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage-col">
+      <div class="status-row">
+        <div id="status" class="status exploring"><span class="dot"></span><span id="statusText">Press Start</span></div>
+        <div id="routeInfo" class="route-info"></div>
+      </div>
+
+      <div class="stage">
+        <canvas id="sim" width="800" height="520"></canvas>
+        <div id="overlay" class="overlay">
+          <div class="overlay-card">
+            <div class="big-ant">🐜</div>
+            <h2>Hear a colony learn</h2>
+            <p>Ants wander, find food and leave scent trails. Shorter routes get refreshed more often, so they win. Draw walls, drag the food, and listen as noise settles into harmony.</p>
+            <button id="btnStart" class="btn primary huge">▶ Start (with sound)</button>
+            <p class="hint">Headphones recommended.</p>
+          </div>
+        </div>
+        <div id="experiment" class="experiment hidden">
+          <div class="exp-title">Double bridge: which branch are the ants using?</div>
+          <div class="exp-bar"><div id="expShort" class="exp-short">short</div><div id="expLong" class="exp-long">long</div></div>
+          <div id="expNote" class="exp-note">At first ants split between both branches at random.</div>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span><i class="sw sw-food"></i>Food trail</span>
+        <span><i class="sw sw-home"></i>Nest trail</span>
+        <span><i class="sw sw-route"></i>Route the ants found</span>
+        <span><i class="sw sw-true"></i>True shortest path</span>
+        <span class="legend-hint">Drag the nest or food. Right-click erases walls or removes food.</span>
+      </div>
+
+      <div class="chart-card">
+        <div class="card-head">
+          <h3>Trip time</h3>
+          <span class="muted">average time for an ant to go out, find food and come home</span>
+        </div>
+        <canvas id="chart" width="800" height="170"></canvas>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="card">
+        <h3>Draw</h3>
+        <div class="tools" role="group" aria-label="Tools">
+          <button class="tool active" data-tool="wall" title="W">🧱 Wall</button>
+          <button class="tool" data-tool="erase" title="E">🧽 Erase</button>
+          <button class="tool" data-tool="food" title="F">🍯 Food</button>
+          <button class="tool" data-tool="block" title="B">⛔ Block</button>
+        </div>
+        <label class="ctl"><span>Brush size <b id="brushVal">4</b></span>
+          <input id="brush" type="range" min="2" max="10" value="4" /></label>
+        <div class="btn-row">
+          <button id="btnBlock" class="btn warn">⛔ Block the best path</button>
+          <button id="btnClearWalls" class="btn">Clear walls</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Colony</h3>
+        <label class="ctl"><span>Ants <b id="antsVal">400</b></span>
+          <input id="ants" type="range" min="50" max="2000" step="10" value="400" /></label>
+        <label class="ctl"><span>Trail fading <b id="evapVal"></b></span>
+          <input id="evap" type="range" min="0" max="100" value="35" /></label>
+        <label class="ctl"><span>Exploration <b id="exploreVal"></b></span>
+          <input id="explore" type="range" min="0" max="100" value="22" /></label>
+        <label class="ctl"><span>Speed <b id="speedVal">2x</b></span>
+          <input id="speed" type="range" min="1" max="10" value="2" /></label>
+      </div>
+
+      <div class="card">
+        <h3>Maps</h3>
+        <div id="presets" class="presets"></div>
+        <p id="presetBlurb" class="muted small"></p>
+      </div>
+
+      <div class="card">
+        <h3>Show</h3>
+        <label class="chk"><input type="checkbox" id="showFood" checked /> Food trail</label>
+        <label class="chk"><input type="checkbox" id="showHome" checked /> Nest trail</label>
+        <label class="chk"><input type="checkbox" id="showRoute" checked /> Route the ants found</label>
+        <label class="chk"><input type="checkbox" id="showTrue" checked /> True shortest path (Dijkstra)</label>
+        <label class="chk"><input type="checkbox" id="diffuse" checked /> Smooth trails (diffusion)</label>
+      </div>
+
+      <div class="card stats">
+        <div><span class="muted">Food delivered</span><b id="stDelivered">0</b></div>
+        <div><span class="muted">Deliveries / min</span><b id="stRate">0</b></div>
+        <div><span class="muted">Carrying food</span><b id="stCarry">0</b></div>
+        <div><span class="muted">Colony harmony</span><b id="stOrder">0%</b></div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="foot">Space: start/pause · R: reset · W/E/F/B: tools · M: mute</footer>
+
+  <script src="src/world.js"></script>
+  <script src="src/ant.js"></script>
+  <script src="src/pathfinding.js"></script>
+  <script src="src/presets.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/main.js"></script>
+</body>
+</html>

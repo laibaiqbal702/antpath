@@ -1,0 +1,33 @@
+# AntPath has no build step and no dependencies.
+# These ignores keep editor, OS and local-tooling junk out of the repo.
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# If you ever run `npx serve` or add tooling later
+node_modules/
+npm-debug.log*
+
+# Local deploy folders (Vercel / Netlify CLI)
+.vercel/
+.netlify/
+
+# Environment files (not used by this project, ignored just in case)
+.env
+.env.*
+
+# Screen recordings and exports, keep these out of the repo
+*.mp4
+*.mov
+*.webm
+
+# Submission notes are for you, not the public repo (delete this line to publish them)
+SUBMISSION/
